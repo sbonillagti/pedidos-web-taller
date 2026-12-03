@@ -1,0 +1,27 @@
+name: Paso 3 # Intent y spec
+
+# Comprueba el paso 3 del taller.
+# - Se dispara cuando haces push a la rama mi-folio.
+# - Ejecuta scripts/paso.sh 3 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  push:
+    branches:
+      - mi-folio
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 3
+      siguiente: 4
+      archivo-siguiente: .github/steps/4-plan-y-tareas.md
+      workflow-actual: 3-intent-y-spec.yml
+      workflow-siguiente: 4-plan-y-tareas.yml

@@ -1,0 +1,27 @@
+name: Paso 2 # AGENTS.md y permisos
+
+# Comprueba el paso 2 del taller.
+# - Se dispara cuando haces push a la rama mi-folio.
+# - Ejecuta scripts/paso.sh 2 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  push:
+    branches:
+      - mi-folio
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 2
+      siguiente: 3
+      archivo-siguiente: .github/steps/3-intent-y-spec.md
+      workflow-actual: 2-agents-md.yml
+      workflow-siguiente: 3-intent-y-spec.yml

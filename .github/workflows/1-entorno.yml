@@ -1,0 +1,27 @@
+name: Paso 1 # Entorno y rama
+
+# Comprueba el paso 1 del taller.
+# - Se dispara cuando haces push a la rama mi-folio.
+# - Ejecuta scripts/paso.sh 1 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  push:
+    branches:
+      - mi-folio
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 1
+      siguiente: 2
+      archivo-siguiente: .github/steps/2-agents-md.md
+      workflow-actual: 1-entorno.yml
+      workflow-siguiente: 2-agents-md.yml

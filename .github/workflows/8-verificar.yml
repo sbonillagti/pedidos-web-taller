@@ -1,0 +1,27 @@
+name: Paso 8 # Verificar antes de aceptar
+
+# Comprueba el paso 8 del taller.
+# - Se dispara cuando haces push a la rama mi-folio.
+# - Ejecuta scripts/paso.sh 8 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  push:
+    branches:
+      - mi-folio
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 8
+      siguiente: 9
+      archivo-siguiente: .github/steps/9-abrir-pr.md
+      workflow-actual: 8-verificar.yml
+      workflow-siguiente: 9-abrir-pr.yml

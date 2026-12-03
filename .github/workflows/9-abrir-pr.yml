@@ -1,0 +1,32 @@
+name: Paso 9 # Abrir el pull request
+
+# Comprueba el paso 9 del taller.
+# - Se dispara cuando abres o editas el pull request de mi-folio hacia main.
+# - Ejecuta scripts/paso.sh 9 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template && github.head_ref == 'mi-folio' }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 9
+      siguiente: 10
+      archivo-siguiente: .github/steps/10-fusionar-pr.md
+      workflow-actual: 9-abrir-pr.yml
+      workflow-siguiente: 10-fusionar-pr.yml

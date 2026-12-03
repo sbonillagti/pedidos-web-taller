@@ -1,0 +1,137 @@
+name: Paso (reutilizable)
+
+# Lógica común de los pasos 1 a 9. Cada workflow numerado la llama con sus datos.
+# 1. Busca el issue del taller.
+# 2. Ejecuta scripts/paso.sh N y publica la tabla de resultados en el issue.
+# 3. Si todo pasa, publica el siguiente paso, se desactiva y activa el workflow siguiente.
+
+on:
+  workflow_call:
+    inputs:
+      numero:
+        description: "Número del paso que se verifica"
+        required: true
+        type: number
+      siguiente:
+        description: "Número del paso siguiente"
+        required: true
+        type: number
+      archivo-siguiente:
+        description: "Archivo con el contenido del paso siguiente"
+        required: true
+        type: string
+      workflow-actual:
+        description: "Archivo del workflow que llama a este"
+        required: true
+        type: string
+      workflow-siguiente:
+        description: "Archivo del workflow del paso siguiente"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  find_exercise:
+    name: Buscar el issue del taller
+    uses: skills/exercise-toolkit/.github/workflows/find-exercise-issue.yml@v0.7.0
+
+  check_step_work:
+    name: Revisar el trabajo
+    needs: [find_exercise]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.find_exercise.outputs.issue-number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Buscar el último comentario
+        id: find-last-comment
+        uses: peter-evans/find-comment@v3
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          direction: last
+
+      - name: Actualizar comentario - revisando
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-id: ${{ steps.find-last-comment.outputs.comment-id }}
+          file: .github/plantillas/revisando.md
+          edit-mode: replace
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Comprobar el paso
+        id: check
+        run: bash scripts/paso.sh "${{ inputs.numero }}"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+
+      - name: Actualizar comentario - resultados
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          comment-id: ${{ steps.find-last-comment.outputs.comment-id }}
+          file: .github/plantillas/resultado-paso.md
+          edit-mode: replace
+          vars: ${{ steps.check.outputs.vars }}
+
+      - name: Fallar si alguna comprobación no pasó
+        if: steps.check.outputs.passed != 'true'
+        run: exit 1
+
+  post_next_step_content:
+    name: Publicar el siguiente paso
+    needs: [find_exercise, check_step_work]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.find_exercise.outputs.issue-number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Crear comentario - paso terminado
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/plantillas/paso-terminado.md
+          vars: |
+            next_step_number: ${{ inputs.siguiente }}
+
+      - name: Crear comentario - contenido del siguiente paso
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: ${{ inputs.archivo-siguiente }}
+
+      - name: Crear comentario - vigilando el avance
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/plantillas/vigilando.md
+
+      - name: Desactivar este workflow y activar el siguiente
+        run: |
+          gh workflow disable "${{ inputs.workflow-actual }}"
+          gh workflow enable "${{ inputs.workflow-siguiente }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

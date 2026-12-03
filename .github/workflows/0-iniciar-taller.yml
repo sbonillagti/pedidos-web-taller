@@ -1,0 +1,61 @@
+name: Paso 0 # Iniciar el taller
+
+# Se ejecuta una sola vez, cuando copias la plantilla (push a main en tu copia).
+# - Crea el issue del taller y reemplaza el README.
+# - Desactiva los workflows numerados y activa solo el del paso 1.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write # Actualiza el README
+  actions: write # Desactiva y activa workflows
+  issues: write # Crea el issue y comenta
+
+env:
+  STEP_1_FILE: ".github/steps/1-entorno.md"
+
+jobs:
+  start_exercise:
+    if: ${{ !github.event.repository.is_template }}
+    name: Iniciar el taller
+    uses: skills/exercise-toolkit/.github/workflows/start-exercise.yml@v0.8.1
+    with:
+      exercise-title: "Taller Pedidos Web - Unidad 1"
+      intro-message: "Vas a implementar una regla de negocio real, el folio, trabajando sobre un solo proyecto y siguiendo el flujo de la capacitacion. Primero la spec, despues el plan y despues el codigo en pasos chicos. Yo reviso tu trabajo en cada paso."
+
+  post_next_step_content:
+    name: Publicar el primer paso
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [start_exercise]
+    env:
+      ISSUE_REPOSITORY: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ needs.start_exercise.outputs.issue-number }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Crear comentario - contenido del paso 1
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: ${{ env.STEP_1_FILE }}
+
+      - name: Crear comentario - vigilando el avance
+        uses: GrantBirki/comment@v2.1.1
+        with:
+          repository: ${{ env.ISSUE_REPOSITORY }}
+          issue-number: ${{ env.ISSUE_NUMBER }}
+          file: .github/plantillas/vigilando.md
+
+      - name: Activar el workflow del paso 1
+        run: gh workflow enable 1-entorno.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

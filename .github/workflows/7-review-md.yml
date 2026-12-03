@@ -1,0 +1,27 @@
+name: Paso 7 # REVIEW.md
+
+# Comprueba el paso 7 del taller.
+# - Se dispara cuando haces push a la rama mi-folio.
+# - Ejecuta scripts/paso.sh 7 y publica los resultados en el issue del taller.
+# - Si todo pasa, publica el paso siguiente y se desactiva (el estado del workflow queda en verde).
+
+on:
+  push:
+    branches:
+      - mi-folio
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
+
+jobs:
+  paso:
+    if: ${{ !github.event.repository.is_template }}
+    uses: ./.github/workflows/paso.yml
+    with:
+      numero: 7
+      siguiente: 8
+      archivo-siguiente: .github/steps/8-verificar.md
+      workflow-actual: 7-review-md.yml
+      workflow-siguiente: 8-verificar.yml
